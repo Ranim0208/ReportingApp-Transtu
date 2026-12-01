@@ -23,6 +23,7 @@ public class PassengerAuthService {
     private final PassengerRepository passengerRepository;
     private final PasswordEncoder     passwordEncoder;
     private final JwtService          jwtService;
+    private final PassengerAccountService passengerAccountService;
 
     /**
      * Inscription d'un nouveau voyageur.
@@ -50,7 +51,7 @@ public class PassengerAuthService {
                 .build();
 
         passenger = passengerRepository.save(passenger);
-
+        passengerAccountService.sendVerificationEmail(passenger);                
         String subject = "passenger:" + passenger.getPassengerId();
         String token   = jwtService.generateTokenForSubject(subject);
 
@@ -79,7 +80,9 @@ public class PassengerAuthService {
         if (!passwordEncoder.matches(request.getPassword(), passenger.getPasswordHash())) {
             throw new BusinessException("Email ou mot de passe incorrect.");
         }
-
+        if (!passenger.isEmailVerified()) {
+    throw new BusinessException("EMAIL_NOT_VERIFIED:" + passenger.getEmail());
+}
         if (!passenger.isActive()) {
             throw new BusinessException(
                     "Ce compte a été désactivé. Veuillez contacter le support.");
